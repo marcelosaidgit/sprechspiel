@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Sprechspiel</title>
+<meta name="description" content="German conversation roleplay game with tappable feedback.">
+<meta name="theme-color" content="#1d2433">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sprechspiel">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Sprechspiel</div>
+  <div class="status">
+    <span id="modeBadge" class="badge">No game</span>
+    <span id="wordCount" class="muted" title="Words in this round (you + simulator)"></span>
+  </div>
+  <button id="settingsBtn" class="icon-btn" aria-label="Settings">⚙︎</button>
+</header>
+
+<main id="chat" class="chat" aria-live="polite"></main>
+
+<footer class="composer">
+  <div id="chips" class="chips"></div>
+  <form id="form" class="input-row">
+    <textarea id="input" rows="1" placeholder="Schreib etwas…" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
+    <button id="sendBtn" class="send" type="submit" aria-label="Send">➤</button>
+  </form>
+  <div id="modelLine" class="model-line muted"></div>
+</footer>
+
+<!-- Annotation popover (bottom sheet on phones) -->
+<div id="sheetBackdrop" class="backdrop" hidden></div>
+<section id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetType">
+  <div class="sheet-grip"></div>
+  <div id="sheetType" class="sheet-type"></div>
+  <div id="sheetQuote" class="sheet-quote"></div>
+  <div id="sheetCorrection" class="sheet-correction"></div>
+  <div id="sheetNote" class="sheet-note"></div>
+  <div id="sheetEty" class="sheet-ety"></div>
+</section>
+
+<!-- Settings -->
+<dialog id="settings" class="settings">
+  <form method="dialog" class="settings-inner" id="settingsForm">
+    <header class="settings-head">
+      <h2>Settings</h2>
+      <button class="icon-btn" value="close" aria-label="Close">✕</button>
+    </header>
+
+    <section>
+      <h3>AI keys</h3>
+      <p class="muted small">Keys stay in this browser only and go straight to Google or OpenRouter. The app uses Gemini first and switches to OpenRouter's free models when Gemini hits its limit.</p>
+      <label>Gemini API key <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">get a free key</a>
+        <input id="geminiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+      </label>
+      <label>OpenRouter API key <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">get a free key</a>
+        <input id="openrouterKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…">
+      </label>
+      <button type="button" id="checkKeys" class="btn">Save and check keys</button>
+      <pre id="keyStatus" class="key-status small"></pre>
+      <details>
+        <summary>Models</summary>
+        <label>Gemini model
+          <select id="geminiModel"><option value="">Automatic (newest Flash)</option></select>
+        </label>
+        <label>OpenRouter model
+          <select id="openrouterModel"><option value="">Automatic (best free models)</option></select>
+        </label>
+      </details>
+    </section>
+
+    <section>
+      <h3>Feedback</h3>
+      <label>Explanation language
+        <select id="explainLang">
+          <option>English</option><option>German</option><option>Portuguese</option><option>Spanish</option><option>French</option><option>Italian</option><option>Turkish</option><option>Arabic</option><option>Russian</option><option>Polish</option><option>Ukrainian</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="replyHelp"> Mark tricky words in the simulator's replies</label>
+      <label class="check"><input type="checkbox" id="etymology"> Include etymology</label>
+      <label class="check"><input type="checkbox" id="markAll"> Mark all my mistakes (not only those relevant to my level)</label>
+      <label class="check"><input type="checkbox" id="tapCounts"> Count taps on word help as clarification requests</label>
+      <fieldset class="types">
+        <legend>Show markers for</legend>
+        <div id="typeToggles"></div>
+      </fieldset>
+    </section>
+
+    <section>
+      <h3>Player profile</h3>
+      <label>Comprehension level
+        <select id="levelSelect"></select>
+      </label>
+      <pre id="profileText" class="profile-text"></pre>
+      <div class="btn-row">
+        <button type="button" id="copyProfile" class="btn">Copy</button>
+        <button type="button" id="downloadProfile" class="btn">Download</button>
+        <button type="button" id="importProfileBtn" class="btn">Import</button>
+        <button type="button" id="resetProfile" class="btn danger">Reset</button>
+      </div>
+      <div id="importBox" hidden>
+        <textarea id="importText" rows="6" placeholder="Paste a PLAYER PROFILE block"></textarea>
+        <div class="btn-row">
+          <input type="file" id="importFile" accept=".txt,text/plain">
+          <button type="button" id="importApply" class="btn">Apply</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="installSection">
+      <h3>Install on your phone</h3>
+      <button type="button" id="installBtn" class="btn" hidden>Install app</button>
+      <p class="small muted" id="installHelp">Android (Chrome): menu ⋮ → <b>Install app</b> / <b>Add to Home screen</b>.<br>iPhone (Safari): Share ⬆︎ → <b>Add to Home Screen</b>.</p>
+    </section>
+
+    <section>
+      <h3>Data</h3>
+      <button type="button" id="clearRound" class="btn">Discard current round</button>
+      <p class="small muted">Version <span id="version"></span></p>
+    </section>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
