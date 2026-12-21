@@ -79,7 +79,7 @@ async function callOpenRouter(key, model, system, history) {
       'content-type': 'application/json',
       authorization: `Bearer ${key}`,
       'HTTP-Referer': location.origin,
-      'X-Title': 'Sprechspiel',
+      'X-Title': 'Imaginary friend',
     },
     body: JSON.stringify({ model, temperature: 0.9, messages: [{ role: 'system', content: system }, ...history] }),
   });

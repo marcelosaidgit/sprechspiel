@@ -1,4 +1,4 @@
-# Sprechspiel: German roleplay web app
+# Imaginary friend: German roleplay web app
 
 Installable web app (PWA) for the German roleplay game. Plain HTML, CSS and JavaScript: no build step, no server, no backend.
 

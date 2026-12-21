@@ -1,7 +1,7 @@
 import { buildSystemPrompt, LEVELS } from './prompt.js';
 import { complete, parseReply, listGeminiModels, listOpenRouterFree } from './llm.js';
 
-const VERSION = '0.1.1';
+const VERSION = '0.2.0';
 const $ = id => document.getElementById(id);
 
 const TYPES = {
@@ -69,49 +69,80 @@ function render() {
   chat.replaceChildren();
   if (!game.messages.length) chat.append(welcome());
   game.messages.forEach((m, i) => chat.append(renderMessage(m, i)));
-  if (busy) chat.append(el('div', 'msg bot typing', 'Simulator schreibt'));
+  if (busy) { const t = el('div', 'bubble in typing'); t.append(el('span'), el('span'), el('span')); chat.append(t); }
   renderStatus();
   chat.scrollTop = chat.scrollHeight;
+}
+
+const time = t => t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+function stamp(m, own) {
+  const st = el('span', 'stamp', time(m.at));
+  if (own) st.append(el('span', 'ticks', '✓✓'));
+  return st;
 }
 
 function renderMessage(m, idx) {
   if (m.role === 'user') {
     const next = game.messages[idx + 1];
     const anns = next?.reply?.annotations?.filter(a => a.on === 'player') || [];
-    const d = el('div', 'msg user');
-    d.append(annotate(m.text, anns, m.id));
+    const d = el('div', 'bubble out');
+    const t = el('span', 'txt'); t.append(annotate(m.text, anns, m.id));
+    d.append(t, stamp(m, true));
     return d;
   }
   if (m.role === 'error') {
-    const d = el('div', 'msg bot');
-    const box = el('div', 'error-box', m.text);
+    const box = el('div', 'sys error', m.text);
     const b = el('button', 'btn', 'Try again');
     b.onclick = retry;
     box.append(el('br'), b);
-    d.append(box);
-    return d;
+    return box;
   }
-  const d = el('div', 'msg bot');
+  const wrap = document.createDocumentFragment();
   const r = m.reply;
   const anns = (r.annotations || []).filter(a => a.on !== 'player');
-  for (const s of r.segments) {
+  let prevSpeaker = null;
+  r.segments.forEach((s, i) => {
     const kind = ['narration', 'dialogue', 'hint', 'ooc', 'plain'].includes(s.kind) ? s.kind : 'ooc';
-    const seg = el('div', `seg ${kind}`);
-    if (kind === 'dialogue' && s.speaker) seg.append(el('span', 'speaker', `${s.speaker}${s.emoji ? ' ' + s.emoji : ''}`));
-    seg.append(annotate(s.text, kind === 'hint' ? [] : anns, m.id));
-    if (kind !== 'dialogue' && s.emoji) seg.append(' ' + s.emoji);
-    d.append(seg);
-  }
+    let node;
+    if (kind === 'narration') {
+      node = el('div', 'sys narration');
+      node.append(annotate(s.text, anns, m.id));
+    } else if (kind === 'hint') {
+      node = el('div', 'sys hint', s.text);
+    } else {
+      node = el('div', `bubble in ${kind}`);
+      const name = kind === 'dialogue' ? (s.speaker || '') : 'Imaginary friend';
+      if (name && name !== prevSpeaker) {
+        const n = el('span', 'speaker', `${name}${kind === 'dialogue' && s.emoji ? ' ' + s.emoji : ''}`);
+        n.style.color = speakerColor(name);
+        node.append(n);
+      }
+      prevSpeaker = name;
+      const t = el('span', 'txt'); t.append(annotate(s.text, anns, m.id));
+      if (kind !== 'dialogue' && s.emoji) t.append(' ' + s.emoji);
+      node.append(t, stamp(m, false));
+    }
+    if (kind === 'narration' || kind === 'hint') prevSpeaker = null;
+    wrap.append(node);
+  });
   if (m.profileText) {
-    const card = el('div', 'profile-card');
-    card.append(el('strong', null, 'Profile updated'), el('pre', null, m.profileText));
+    const card = el('div', 'bubble in profile-card');
+    card.append(el('span', 'speaker', 'Profile updated'), el('pre', null, m.profileText));
     const b = el('button', 'btn', 'Copy profile');
     b.onclick = () => copy(m.profileText, b);
     card.append(b);
-    d.append(card);
+    wrap.append(card);
   }
-  if (r.fallback) d.append(el('div', 'meta', 'Shown as plain text: the model did not return the structured format.'));
-  return d;
+  if (r.fallback) wrap.append(el('div', 'sys small', 'Shown as plain text: the model did not return the structured format.'));
+  return wrap;
+}
+
+// Stable colour per character name, like group-chat sender names.
+const NAME_COLORS = ['#1f7aec', '#d9480f', '#2b8a3e', '#ae3ec9', '#e8590c', '#0b7285', '#c2255c', '#5c7cfa'];
+function speakerColor(name) {
+  if (name === 'Imaginary friend') return '#008069';
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return NAME_COLORS[h % NAME_COLORS.length];
 }
 
 function welcome() {
@@ -120,7 +151,7 @@ function welcome() {
   w.innerHTML = `<h2>Willkommen!</h2>
     <p>Practise real German conversations in roleplay. Mistakes and tricky words get underlined: tap them for details.</p>
     <ol>
-      <li>${hasKey ? '✅ AI key saved.' : 'Open <b>Settings</b> and paste a free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini key</a> (optionally also an <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter key</a> as backup).'}</li>
+      <li>${hasKey ? '✅ AI key saved.' : 'Open <b>Settings</b> (⋮ top right) and paste a free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini key</a> (optionally also an <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter key</a> as backup).'}</li>
       <li>Choose how much German you understand (you can change it later):
         <select id="welcomeLevel" style="margin-top:.3rem;display:block"></select></li>
       <li>Tap <b>NEW GAME</b>.</li>
@@ -143,12 +174,11 @@ function fillLevels(sel) {
 }
 
 function renderStatus() {
-  const badge = $('modeBadge');
-  const label = { idle: 'No game', setup: 'Setup', play: 'Playing', paused: 'Paused', ended: 'Round over' }[game.mode] || game.mode;
-  badge.textContent = label;
-  badge.className = `badge ${game.mode}`;
+  const label = { idle: 'tap NEW GAME to start', setup: 'setting up a game', play: 'in a roleplay', paused: 'paused', ended: 'round over' }[game.mode] || game.mode;
   const total = game.playerWords + game.simWords;
-  $('wordCount').textContent = ['play', 'paused'].includes(game.mode) || (game.mode === 'ended' && total) ? `${total} words` : '';
+  const words = ['play', 'paused', 'ended'].includes(game.mode) && total ? ` · ${total} words` : '';
+  $('subtitle').textContent = busy ? 'typing…' : label + words;
+  $('subtitle').classList.toggle('typing-sub', busy);
   const chips = $('chips');
   chips.replaceChildren();
   const map = { idle: ['NEW GAME'], ended: ['NEW GAME'], setup: ['START'], play: ['PAUSE', 'END'], paused: ['START', 'END'] };
@@ -202,7 +232,7 @@ async function send(text) {
   // Clear old error bubbles before a new attempt.
   game.messages = game.messages.filter(m => m.role !== 'error');
   const inGame = game.mode === 'play' && !['PAUSE', 'END'].includes(cmd);
-  game.messages.push({ id: uid(), role: 'user', text, counted: inGame });
+  game.messages.push({ id: uid(), role: 'user', text, counted: inGame, at: Date.now() });
   if (inGame) game.playerWords += words(text);
   persist();
   await ask();
@@ -226,7 +256,7 @@ async function ask() {
     const prevMode = game.mode;
     if (reply.mode) game.mode = reply.mode;
     else if (prevMode === 'idle') game.mode = 'setup';
-    const msg = { id: uid(), role: 'assistant', reply, provider: res.provider, model: res.model };
+    const msg = { id: uid(), role: 'assistant', reply, provider: res.provider, model: res.model, at: Date.now() };
     if (game.mode === 'play' || (prevMode === 'play' && game.mode !== 'ended')) {
       game.simWords += reply.segments.filter(s => s.kind === 'dialogue' || s.kind === 'narration').reduce((n, s) => n + words(s.text), 0);
     }

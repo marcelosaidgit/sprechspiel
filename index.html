@@ -3,26 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Sprechspiel</title>
+<title>Imaginary friend</title>
 <meta name="description" content="German conversation roleplay game with tappable feedback.">
-<meta name="theme-color" content="#1d2433">
+<meta name="theme-color" content="#075e54">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sprechspiel">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Imaginary friend">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand">Sprechspiel</div>
-  <div class="status">
-    <span id="modeBadge" class="badge">No game</span>
-    <span id="wordCount" class="muted" title="Words in this round (you + simulator)"></span>
+  <img class="avatar" src="icons/icon-192.png" alt="">
+  <div class="who">
+    <div class="brand">Imaginary friend</div>
+    <div id="subtitle" class="subtitle">online</div>
   </div>
-  <button id="settingsBtn" class="icon-btn" aria-label="Settings">⚙︎</button>
+  <span id="modeBadge" class="badge" hidden></span>
+  <span id="wordCount" hidden></span>
+  <button id="settingsBtn" class="icon-btn" aria-label="Settings">⋮</button>
 </header>
 
 <main id="chat" class="chat" aria-live="polite"></main>
@@ -30,7 +32,7 @@
 <footer class="composer">
   <div id="chips" class="chips"></div>
   <form id="form" class="input-row">
-    <textarea id="input" rows="1" placeholder="Schreib etwas…" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
+    <textarea id="input" rows="1" placeholder="Nachricht" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
     <button id="sendBtn" class="send" type="submit" aria-label="Send">➤</button>
   </form>
   <div id="modelLine" class="model-line muted"></div>
