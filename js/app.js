@@ -1,7 +1,7 @@
 import { buildSystemPrompt, LEVELS } from './prompt.js';
 import { complete, parseReply, listGeminiModels, listOpenRouterFree } from './llm.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const $ = id => document.getElementById(id);
 
 const TYPES = {
@@ -220,7 +220,7 @@ async function ask() {
     await ensureModelLists();
     const res = await complete({
       settings, state: runtime, system, history: historyForModel(),
-      onStatus: c => { $('modelLine').textContent = `asking ${c.m}…`; },
+      onStatus: c => { $('modelLine').textContent = c.retry ? `${c.m} busy, retrying…` : `asking ${c.m}…`; },
     });
     const reply = parseReply(res.text);
     const prevMode = game.mode;

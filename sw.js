@@ -1,5 +1,5 @@
 // Offline app shell. API calls (Google, OpenRouter) always go to the network.
-const CACHE = 'sprechspiel-v0.1.0';
+const CACHE = 'sprechspiel-v0.1.1';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/llm.js', 'js/prompt.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

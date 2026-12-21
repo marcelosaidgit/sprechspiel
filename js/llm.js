@@ -114,7 +114,10 @@ export async function complete({ settings, state, system, history, onStatus }) {
   const chain = [];
   if (settings.geminiKey) {
     const g = state.geminiModels || { flash: [], lite: [] };
-    const pick = [settings.geminiModel || g.flash[0], g.lite[0]].filter(Boolean);
+    // Main pick, then Flash-Lite, then older Flash models: when one model is
+    // overloaded the others often still answer. Aliases cover a failed list.
+    const pick = [settings.geminiModel || g.flash[0], g.lite[0], ...g.flash.slice(1, 3), ...g.lite.slice(1, 2)].filter(Boolean);
+    if (!pick.length) pick.push('gemini-flash-latest', 'gemini-flash-lite-latest');
     [...new Set(pick)].forEach(m => chain.push({ p: 'gemini', m }));
   }
   if (settings.openrouterKey) {
@@ -124,6 +127,7 @@ export async function complete({ settings, state, system, history, onStatus }) {
   if (!chain.length) throw new ProviderError('No API key set. Open Settings and paste a Gemini or OpenRouter key.');
 
   const errors = [];
+  let overloaded = 0;
   for (const c of chain) {
     const tag = `${c.p}:${c.m}`;
     if (blocked[tag] && blocked[tag] > now) { errors.push(`${tag} daily limit reached`); continue; }
@@ -132,16 +136,31 @@ export async function complete({ settings, state, system, history, onStatus }) {
       const fn = c.p === 'gemini' ? callGemini : callOpenRouter;
       const key = c.p === 'gemini' ? settings.geminiKey : settings.openrouterKey;
       const hist = c.p === 'openrouter' ? history.slice(-30) : history;
-      const text = await fn(key, c.m, system, hist);
+      let text;
+      try { text = await fn(key, c.m, system, hist); }
+      catch (e) {
+        // Overloaded / temporary server error: one quick retry on the same model.
+        if (!isBusy(e)) throw e;
+        onStatus?.({ ...c, retry: true });
+        await new Promise(r => setTimeout(r, 2000));
+        text = await fn(key, c.m, system, hist);
+      }
       return { text, provider: c.p, model: c.m };
     } catch (e) {
       errors.push(e.message);
+      if (isBusy(e)) overloaded++;
       if (e.daily) blocked[tag] = c.p === 'gemini' ? nextPacificMidnight() : now + 6 * 3600e3;
       if (e.auth && c.p === 'gemini') { chain.splice(0, chain.length, ...chain.filter(x => x.p !== 'gemini')); }
     }
   }
-  throw new ProviderError(errors.join('\n'));
+  const tip = overloaded && !settings.openrouterKey
+    ? 'The AI servers are busy right now. Try again in a minute, or add a free OpenRouter key in Settings as a backup.\n\n'
+    : overloaded ? 'All AI models are busy right now. Try again in a minute.\n\n' : '';
+  throw new ProviderError(tip + errors.join('\n'));
 }
+
+const isBusy = e => [500, 502, 503, 504, 529].includes(e.status) ||
+  (e.status === 429 && !e.daily) || /overload|high demand|unavailable|try again later/i.test(e.message);
 
 // Lenient JSON extraction: models sometimes wrap JSON in fences or prose.
 export function parseReply(text) {
