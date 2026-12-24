@@ -1,11 +1,13 @@
-// Notes: written under a name of your choice and delivered to the notes
-// server on the owner's Mac (see mac-notes-server/). Notes wait on the phone
-// until delivery succeeds, so the Mac may be off when they are written.
+// Notes: written under a name of your choice and added to the owner's
+// private Google Sheet through an Apps Script web app (see notes-sheet/).
+// The web app only accepts notes; reading them needs the owner's Google login.
+// Notes wait on the phone until delivery succeeds.
 
-const CONN_KEY = 'rp.notesConn';
-export const getConn = () => { try { return JSON.parse(localStorage.getItem(CONN_KEY)) || { url: '', password: '' }; } catch { return { url: '', password: '' }; } };
-export const setConn = (url, password) => localStorage.setItem(CONN_KEY, JSON.stringify({ url: url.trim().replace(/\/+$/, ''), password: password.trim() }));
-export const connected = () => !!(getConn().url && getConn().password);
+// The Apps Script web app URL (ends in /exec). Empty = notes stay on the phone.
+const RECEIVER = '';
+// (A URL saved under rp.notesUrl in this browser overrides it, for testing.)
+const url = () => localStorage.getItem('rp.notesUrl') || RECEIVER;
+export const connected = () => !!url();
 
 const KEY = 'rp.notes';
 const NAME_KEY = 'rp.notesName';
@@ -29,20 +31,21 @@ export let lastError = '';
 // Send every note that hasn't been delivered yet. Safe to call often: the
 // server ignores a note id it has already saved.
 export function flush() {
-  const { url, password } = getConn();
-  if (!url || !password || flushing) return flushing || Promise.resolve(0);
+  if (!url() || flushing) return flushing || Promise.resolve(0);
   flushing = (async () => {
     let sent = 0;
     for (const n of listNotes().filter(n => !n.sent).reverse()) {
       try {
-        const r = await fetch(`${url}/notes`, {
-          method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${password}` },
+        // text/plain keeps this a "simple" request without a CORS preflight,
+        // which Apps Script web apps can't answer.
+        const r = await fetch(url(), {
+          method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ id: n.id, name: n.name, text: n.text, at: n.at }),
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || j.ok === false) { lastError = j.error || `HTTP ${r.status}`; break; }
         lastError = '';
-      } catch { lastError = 'Mac not reachable'; break; } // offline or Mac asleep: try again later
+      } catch { lastError = 'no connection'; break; } // offline or receiver down: try again later
       saveNotes(listNotes().map(x => x.id === n.id ? { ...x, sent: true } : x));
       sent++;
     }

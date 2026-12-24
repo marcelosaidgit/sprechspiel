@@ -3,7 +3,7 @@ import { complete, parseReply, listGeminiModels, listOpenRouterFree } from './ll
 import * as notes from './notes.js';
 const { getName, setName, listNotes, addNote, flush } = notes;
 
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 const $ = id => document.getElementById(id);
 
 const TYPES = {
@@ -474,22 +474,11 @@ function renderNotes() {
   }) : [el('p', 'small muted', 'No notes yet.')]));
   $('notesDot').hidden = !list.some(n => !n.sent);
   const waiting = list.some(n => !n.sent);
-  $('noteStatus').textContent = !notes.connected() ? 'Saved on this phone. Connect your Mac below to deliver notes.'
+  $('noteStatus').textContent = !notes.connected() ? 'Saved on this phone. Delivery isn’t switched on yet.'
     : waiting && notes.lastError ? `Waiting: ${notes.lastError}. Retrying automatically.` : '';
-  $('connState').textContent = notes.connected() ? (notes.lastError ? '· ⚠︎ ' + notes.lastError : '· connected') : '· not set up';
 }
 async function flushNotes() { if (await flush()) renderNotes(); else $('notesDot').hidden = !listNotes().some(n => !n.sent); }
-$('connSave').onclick = async () => {
-  notes.setConn($('connUrl').value, $('connPass').value);
-  $('connState').textContent = '· testing…';
-  try {
-    const r = await fetch(notes.getConn().url + '/');
-    if (!r.ok) throw new Error();
-    $('connState').textContent = '· server found';
-  } catch { $('connState').textContent = '· ⚠︎ Mac not reachable'; return; }
-  await flush(); renderNotes();
-};
-$('notesBtn').onclick = () => { const c = notes.getConn(); $('connUrl').value = c.url; $('connPass').value = c.password; $('connBox').open = !notes.connected(); renderNotes(); $('notes').showModal(); if (!getName()) $('notesName').focus(); flushNotes(); };
+$('notesBtn').onclick = () => { renderNotes(); $('notes').showModal(); if (!getName()) $('notesName').focus(); flushNotes(); };
 $('saveName').onclick = () => { const v = $('notesName').value.trim(); if (!v) return $('notesName').focus(); setName(v); renderNotes(); $('noteText').focus(); };
 $('notesName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('saveName').click(); } });
 $('sendNote').onclick = async () => {
