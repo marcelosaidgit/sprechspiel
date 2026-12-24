@@ -1,6 +1,6 @@
 // Offline app shell. API calls (Google, OpenRouter) always go to the network.
-const CACHE = 'imaginary-friend-v0.2.0';
-const SHELL = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/llm.js', 'js/prompt.js',
+const CACHE = 'imaginary-friend-v0.3.0';
+const SHELL = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/llm.js', 'js/prompt.js', 'js/notes.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

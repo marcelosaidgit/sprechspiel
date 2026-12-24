@@ -132,3 +132,15 @@ a { color: var(--vocab); }
 .key-status:empty { display: none; }
 .profile-text { background: var(--panel2); border-radius: 8px; padding: .6rem; white-space: pre-wrap; font-size: .8rem; max-height: 14rem; overflow: auto; }
 details summary { cursor: pointer; margin: .5rem 0; font-size: .9rem; }
+
+/* notes */
+.notes-btn { position: relative; font-size: 1.2rem; }
+.dot { position: absolute; top: .3rem; right: .3rem; width: 8px; height: 8px; border-radius: 50%; background: #ffd43b; }
+.input-line { display: flex; gap: .4rem; }
+.input-line input { flex: 1; margin: 0 !important; }
+.settings textarea#noteText { min-height: 7rem; resize: vertical; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.note-list { display: flex; flex-direction: column; gap: .5rem; }
+.note { background: var(--panel2); border-radius: 8px; padding: .5rem .7rem; white-space: pre-wrap; font-size: .92rem; }
+.note-meta { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); margin-top: .3rem; }
+.note-meta .ok { color: var(--tick); }

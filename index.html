@@ -24,6 +24,7 @@
   </div>
   <span id="modeBadge" class="badge" hidden></span>
   <span id="wordCount" hidden></span>
+  <button id="notesBtn" class="icon-btn notes-btn" aria-label="Notes">📝<span id="notesDot" class="dot" hidden></span></button>
   <button id="settingsBtn" class="icon-btn" aria-label="Settings">⋮</button>
 </header>
 
@@ -127,6 +128,39 @@
       <h3>Data</h3>
       <button type="button" id="clearRound" class="btn">Discard current round</button>
       <p class="small muted">Version <span id="version"></span></p>
+    </section>
+  </form>
+</dialog>
+
+<!-- Notes -->
+<dialog id="notes" class="settings">
+  <form method="dialog" class="settings-inner" id="notesForm">
+    <header class="settings-head">
+      <h2>Notes</h2>
+      <button class="icon-btn" value="close" aria-label="Close">✕</button>
+    </header>
+    <section id="nameSection">
+      <h3>Your name</h3>
+      <p class="small muted">All your notes carry this name. You can change it any time. Notes are delivered to Marcelo’s computer.</p>
+      <div class="input-line">
+        <input id="notesName" type="text" maxlength="40" placeholder="e.g. Marcelo" autocomplete="nickname">
+        <button type="button" id="saveName" class="btn">Save</button>
+      </div>
+    </section>
+    <section id="writeSection">
+      <h3>New note</h3>
+      <textarea id="noteText" rows="5" maxlength="5000" placeholder="Write anything: ideas, problems, feedback…"></textarea>
+      <div class="btn-row"><button type="button" id="sendNote" class="btn primary">Send note</button><span id="noteStatus" class="small muted"></span></div>
+    </section>
+    <section>
+      <details id="connBox">
+        <summary>Connection to your Mac <span id="connState" class="small muted"></span></summary>
+        <label>Server address <input id="connUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-mac.tailXXXX.ts.net"></label>
+        <label>Password <input id="connPass" type="password" autocomplete="off" spellcheck="false"></label>
+        <button type="button" id="connSave" class="btn">Save and test</button>
+      </details>
+      <h3>Your notes</h3>
+      <div id="noteList" class="note-list"></div>
     </section>
   </form>
 </dialog>

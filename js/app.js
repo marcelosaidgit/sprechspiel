@@ -1,7 +1,9 @@
 import { buildSystemPrompt, LEVELS } from './prompt.js';
 import { complete, parseReply, listGeminiModels, listOpenRouterFree } from './llm.js';
+import * as notes from './notes.js';
+const { getName, setName, listNotes, addNote, flush } = notes;
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.1';
 const $ = id => document.getElementById(id);
 
 const TYPES = {
@@ -455,6 +457,53 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 $('installBtn').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('installBtn').hidden = true; };
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('installSection').hidden = true;
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- notes ----------
+function renderNotes() {
+  const name = getName();
+  $('notesName').value = name;
+  $('writeSection').hidden = !name;
+  const list = listNotes();
+  $('noteList').replaceChildren(...(list.length ? list.map(n => {
+    const d = el('div', 'note', n.text);
+    const meta = el('div', 'note-meta');
+    meta.append(el('span', null, `${n.name} · ${new Date(n.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}`),
+      el('span', n.sent ? 'ok' : null, n.sent ? '✓✓ delivered' : '🕓 waiting to send'));
+    d.append(meta);
+    return d;
+  }) : [el('p', 'small muted', 'No notes yet.')]));
+  $('notesDot').hidden = !list.some(n => !n.sent);
+  const waiting = list.some(n => !n.sent);
+  $('noteStatus').textContent = !notes.connected() ? 'Saved on this phone. Connect your Mac below to deliver notes.'
+    : waiting && notes.lastError ? `Waiting: ${notes.lastError}. Retrying automatically.` : '';
+  $('connState').textContent = notes.connected() ? (notes.lastError ? '· ⚠︎ ' + notes.lastError : '· connected') : '· not set up';
+}
+async function flushNotes() { if (await flush()) renderNotes(); else $('notesDot').hidden = !listNotes().some(n => !n.sent); }
+$('connSave').onclick = async () => {
+  notes.setConn($('connUrl').value, $('connPass').value);
+  $('connState').textContent = '· testing…';
+  try {
+    const r = await fetch(notes.getConn().url + '/');
+    if (!r.ok) throw new Error();
+    $('connState').textContent = '· server found';
+  } catch { $('connState').textContent = '· ⚠︎ Mac not reachable'; return; }
+  await flush(); renderNotes();
+};
+$('notesBtn').onclick = () => { const c = notes.getConn(); $('connUrl').value = c.url; $('connPass').value = c.password; $('connBox').open = !notes.connected(); renderNotes(); $('notes').showModal(); if (!getName()) $('notesName').focus(); flushNotes(); };
+$('saveName').onclick = () => { const v = $('notesName').value.trim(); if (!v) return $('notesName').focus(); setName(v); renderNotes(); $('noteText').focus(); };
+$('notesName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('saveName').click(); } });
+$('sendNote').onclick = async () => {
+  const t = $('noteText').value.trim();
+  if (!t) return $('noteText').focus();
+  addNote(t); $('noteText').value = ''; renderNotes();
+  if (notes.connected()) $('noteStatus').textContent = 'Sending…';
+  await flush(); renderNotes();
+};
+window.addEventListener('online', flushNotes);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) flushNotes(); });
+// While the app is open, keep retrying notes that are still waiting.
+setInterval(() => { if (listNotes().some(n => !n.sent)) flushNotes(); }, 60e3);
+flushNotes();
 
 // Testing hook (no effect on normal use).
 window.__rp = { parseProfile, profileText, finishRound, get game() { return game; }, profile, settings };
